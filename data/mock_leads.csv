@@ -1,0 +1,4 @@
+id,created_at,company,market,company_type,score,email,scoring_mode,status
+MOCK-001,2026-12-01 10:15,[Mock] Horizon Architectural Materials LLC,UAE,distributor,9/10,procurement@horizon-demo.example,llm_live,Approved (Mock)
+MOCK-002,2026-12-02 14:30,[Mock] Andes ElectroDistribuidora S.A.,Chile,importer,8/10,compras@andes-demo.example,llm_live,Outreach Sent (Mock)
+MOCK-003,2026-12-04 09:20,[Mock] EuroLight Commercial Supplies Ltd,United Kingdom,wholesaler,8/10,sourcing@eurolight-demo.example,rule_fallback,Pending Review (Mock)
