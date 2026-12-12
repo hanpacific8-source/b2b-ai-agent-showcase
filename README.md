@@ -56,6 +56,7 @@ flowchart TD
 | **多平台意图拆解** | `src/intent_search.py` | 将自然语言拆解为 Reddit 求购帖、LinkedIn 动态、ImportYeti 海关提单、欧美批发名录与 Google Maps 6 路高意图检索，合法透视大平台公开需求信号 |
 | **零依赖双语 BM25 RAG** | `src/rag_engine.py` | 纯 Python 手写 Markdown 分块、CJK 二元词组 + 英文词干混合分词、Okapi BM25（`k1=1.5, b=0.75`）打分排序与引文接地生成，无需 2GB 向量模型即可毫秒级本地检索 |
 | **双层意图筛选漏斗** | `src/agent_extractor.py`<br>`src/llm_scorer.py` | Layer 1 抗噪正则过滤（排除 `.png`/`sentry.io` 假邮箱与同行站点）+ Layer 2 低温 JSON Schema 强约束评分与优雅降级 |
+| **合规防封号护栏引擎** | `src/compliance_guard.py` | 代码级执行账号养号每日上限锁、发送冷却计时、72 小时防重复骚扰、批量反雷同指纹与垃圾营销词预检，杜绝 AI 外联封号风险 |
 | **零漏单前端容错组件** | `frontend-architecture/ZeroLossInquiryPattern.tsx` | React + TypeScript 无服务器询盘提交，跨国网络异常或限流时自动降级为结构化多通道直连分发 |
 
 ---
