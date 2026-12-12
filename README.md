@@ -1,60 +1,62 @@
-# Cross-Border B2B AI Lead & Inquiry Agent (Architecture & Demo Showcase)
+# Cross-Border B2B AI Lead, Requirement & RAG Agent (v2.0 Architecture Showcase)
 
-> **垂直行业 AI Agent 工程实践｜面向跨境 B2B 获客、官网自动背调、双层大模型意图评分与人机协同外联闭环**
+> **垂直行业 AI Agent 工程实践｜多平台高意图线索透视 × 客户需求结构化提取 × 双层漏斗大模型评分 × 零依赖双语 BM25 RAG 知识库防幻觉外联**
 
 > [!NOTE]
 > **Privacy & Production Notice（商业合规与闭源声明）**：  
 > 本项目的生产业务版本服务于真实跨境贸易链路，因涉及真实海外客户线索、私有供应链知识库及业务配置，生产仓在 GitHub 上保持 **Private（闭源私有）** 维护。  
-> 本公开仓库为 **100% 脱敏后的核心技术架构与可运行演示引擎**，所有联系方式、品牌标识及数据集均为虚拟 Mock 数据，仅供技术交流与工程架构展示。
+> 本公开仓库为 **100% 脱敏后的 v2.0 核心架构与可运行演示引擎**，所有品牌标识、联系方式、知识卡片及 CRM 数据集均为虚拟构造的 Mock 数据，仅供技术交流与工程架构展示。
 
 ---
 
-## 1. 业务痛点与系统目标
+## 1. 业务痛点与 v2.0 架构演进
 
-在真实跨境 B2B 业务中，传统主动获客与独立站询盘承接面临三大工程瓶颈：
-1. **搜索噪音大**：通用搜索引擎充斥着 B2B 平台目录、电商零售页与同行供应商，人工筛选有效海外采购商（Importer / Distributor / Contractor）效率极低。
-2. **背调与联系提取耗时**：平均排查一家海外公司官网、识别买家真实身份、翻找有效采购邮箱与 WhatsApp 号码需耗时 15 分钟以上。
-3. **LLM 成本与风控平衡**：若将全部原始网页无脑输入大模型会产生巨额 Token 浪费；若由 AI 完全无人值守自动群发冷邮件或即时通讯消息，极易因幻觉误判或反垃圾策略导致企业邮箱/账号封禁。
-
-本项目通过 **「规则引擎 + LLM 结构化打分双层漏斗」** 与 **「人机协同（Human-in-the-Loop）工作台」**，将单家潜客官网背调与定制开发信起草耗时压缩至 **10 秒以内**。
+针对跨境 B2B 主动获客与询盘响应中的四大工程痛点，系统从 v1.0 演进至 **v2.0 端到端 AI Agent + RAG 闭环**：
+1. **搜索精准度低（传统盲搜满屏黄页）** → 引入 **Multi-Platform Intent Search（多平台意图透视）**，将自然语言需求拆解为面向 **Reddit 真实求购帖、LinkedIn 寻源动态、ImportYeti 海关进口商、Europages/Thomasnet 与 Google Maps** 的高意图检索指令。
+2. **只找到公司、看不到具体需求** → 引入 **Requirement & Pain-Point Extractor（客户需求提取器）**，同时支持官网多路径抓取与原始求购帖/询盘文本输入，结构化提取细分 SKU、合规认证（CE/UL/FCC/SASO/ASTM）及核心痛点。
+3. **LLM 幻觉与 Token 成本失控** → 采用 **Dual-Layer Funnel（规则预筛 + 低温 JSON Schema 评分）** + **Zero-Dependency Bilingual BM25 RAG（零依赖中英双语 BM25 知识库检索）**，强制基于 `[KB-XX-XX]` 真实知识切片生成引文级防幻觉草稿。
+4. **外联风控与跨国表单丢单** → 采用 **Human-in-the-Loop（人工审批外联台）** 杜绝误发封号，配合前端 **Zero-Loss Serverless Fallback（无服务器多通道降级表单）** 实现询盘 0 丢单。
 
 ---
 
-## 2. 系统总体架构（System Architecture）
+## 2. v2.0 系统架构图（System Architecture）
 
 ```mermaid
 flowchart TD
-    subgraph Discovery["1. 精准线索发现与抓取层"]
-        A["Search Dork 生成器<br/>(排除 B2B 平台与同行噪音)"] --> B["多路径官网探针<br/>(/, /contact, /about, /contacto)"]
-        B --> C["DOM 清洗 & 抗噪正则提取<br/>(过滤静态资源/监控域名假邮箱)"]
+    subgraph Discovery["1. 多平台高意图线索发现层 (src/intent_search.py)"]
+        A["自然语言目标输入<br/>(中/英产品词 + 市场 + 买家意图)"] --> B["跨平台意图指令拆解<br/>(Reddit / LinkedIn / ImportYeti / Maps)"]
     end
 
-    subgraph Funnel["2. 双层意图筛选漏斗 (Dual-Layer Funnel)"]
-        C --> D["Layer 1: 本地确定性规则引擎<br/>(识别 Importer/Wholesaler vs 同行信号)"]
-        D -- "疑似同行 / 低质量页直接拦截<br/>(节省 60%+ LLM Token)" --> X["丢弃 / 标记低优先级"]
-        D -- "通过预筛" --> E["Layer 2: LLM 结构化评分器<br/>(DeepSeek/OpenAI JSON Schema 强制输出)"]
-        E -- "API 超时或无 Key 时" --> F["自动优雅降级至规则评分"]
+    subgraph Extract["2. 需求结构化提取与双层漏斗 (agent_extractor.py + llm_scorer.py)"]
+        B --> C["双模式输入探针<br/>(多路径官网抓取 OR 原始求购帖/询盘文本)"]
+        C --> D["DOM 清洗 + 抗噪联系提取 + SKU/认证/痛点结构化"]
+        D --> E["Layer 1: 确定性规则引擎预筛<br/>(拦截同行/黄页，节省 60%+ Token)"]
+        E --> F["Layer 2: LLM 结构化 JSON 评分<br/>(temperature=0.1, 超时/无Key自动降级)"]
     end
 
-    subgraph HITL["3. 人机协同外联与零漏单前端闭环"]
-        E --> G["多语种定制话术引擎<br/>(EN / ES 痛点切入 + 低门槛 CTA)"]
-        F --> G
-        G --> H["Human-in-the-Loop 审批台<br/>(人工微调 -> 邮件/WhatsApp -> CRM 沉淀)"]
-        I["双语 B2B 独立站<br/>(React + TS + Tailwind)"] --> J["Zero-Loss 无服务器防漏单表单<br/>(API 优先 -> 自动降级多渠道分发)"]
-        J --> H
+    subgraph RAG["3. 零依赖双语 BM25 RAG 引擎 (src/rag_engine.py)"]
+        G["Markdown 私有知识库<br/>(Section Chunking + Metadata)"] --> H["中英双语分词 & Okapi BM25 检索<br/>(CJK Bigram + EN Stemming, Top-K)"]
+        D --> H
+        H --> I["Citation-Grounded 生成器<br/>(强制附带 [KB-XX] 依据，消除参数幻觉)"]
+    end
+
+    subgraph HITL["4. 人机协同外联 & 零漏单前端闭环"]
+        F --> J["Human-in-the-Loop 审批工作台<br/>(人工微调 -> 邮件/WhatsApp -> CRM 沉淀)"]
+        I --> J
+        K["双语 B2B 独立站<br/>(ZeroLossInquiryPattern.tsx)"] --> J
     end
 ```
 
 ---
 
-## 3. 核心工程亮点（Engineering Highlights）
+## 3. 核心技术亮点（AI Agent Engineer Engineering Highlights）
 
-| 模块 | 核心设计 | 解决的实际工程问题 |
+| 模块 | 文件路径 | 核心工程设计 |
 | :--- | :--- | :--- |
-| **双层评分漏斗** (`src/llm_scorer.py`) | Layer 1 本地规则引擎毫秒级预筛 + Layer 2 大模型低温（`temperature=0.1`）强制 JSON Schema 输出 | 剔除 60% 以上无效黄页与同行页面，大幅压缩 LLM Token 成本，并在 API 异常时自动优雅降级 |
-| **抗噪多路径官网提取** (`src/agent_extractor.py`) | 首页 + `/contact` + `/about` + `/contacto` 自动补全探测，配合静态资源后缀与监控域名黑名单清洗 | 解决单页抓取漏邮箱、`logo@2x.png` / `sentry.io` 误匹配及非规范 SSL 证书卡死问题 |
-| **人机协同审批 (HITL)** (`src/workbench_demo.py`) | AI 完成 90% 搜寻、背调、评分与多语种初稿起草，最后 10% 由人工一键微调并触发外联 | 杜绝大模型幻觉导致的错发与海外社媒/邮箱封号风险 |
-| **零漏单前端容错架构** (`frontend-architecture/`) | 独立站询盘表单优先异步调用无服务器 API，异常/限流时无缝切换结构化多通道兜底分发面板 | 保障跨国弱网环境下 B2B 高价值询盘 0 丢单 |
+| **多平台意图拆解** | `src/intent_search.py` | 将自然语言拆解为 Reddit 求购帖、LinkedIn 动态、ImportYeti 海关提单、欧美批发名录与 Google Maps 6 路高意图检索，合法透视大平台公开需求信号 |
+| **零依赖双语 BM25 RAG** | `src/rag_engine.py` | 纯 Python 手写 Markdown 分块、CJK 二元词组 + 英文词干混合分词、Okapi BM25（`k1=1.5, b=0.75`）打分排序与引文接地生成，无需 2GB 向量模型即可毫秒级本地检索 |
+| **双层意图筛选漏斗** | `src/agent_extractor.py`<br>`src/llm_scorer.py` | Layer 1 抗噪正则过滤（排除 `.png`/`sentry.io` 假邮箱与同行站点）+ Layer 2 低温 JSON Schema 强约束评分与优雅降级 |
+| **零漏单前端容错组件** | `frontend-architecture/ZeroLossInquiryPattern.tsx` | React + TypeScript 无服务器询盘提交，跨国网络异常或限流时自动降级为结构化多通道直连分发 |
 
 ---
 
@@ -63,45 +65,28 @@ flowchart TD
 ```text
 b2b-ai-agent-showcase/
 ├── src/
-│   ├── agent_extractor.py          # 多路径官网抓取、DOM 清洗、抗噪联系提取与 Layer-1 规则引擎
-│   ├── llm_scorer.py               # Layer-2 大模型结构化 JSON 评分器（支持 DeepSeek/OpenAI + 无 Key 降级演示）
-│   └── workbench_demo.py           # 脱敏可视化人机协同工作台（零第三方依赖，一键启动）
+│   ├── intent_search.py            # v2.0 多平台高意图搜客指令拆解引擎
+│   ├── agent_extractor.py          # 多路径官网抓取、DOM 清洗、抗噪提取与 Layer-1 规则引擎
+│   ├── llm_scorer.py               # Layer-2 大模型 JSON Schema 评分器（含无 Key 降级）
+│   ├── rag_engine.py               # v2.0 零依赖中英双语 BM25 RAG 检索与引文接地生成器
+│   └── workbench_demo.py           # v2.0 脱敏全链路交互演示工作台
+├── knowledge_base_demo/            # 100% 脱敏的行业演示知识卡片 (Markdown Chunking)
 ├── frontend-architecture/
-│   └── ZeroLossInquiryPattern.tsx  # React + TypeScript 无服务器防漏单多通道降级组件示例
+│   └── ZeroLossInquiryPattern.tsx  # 前端零漏单降级架构示例
 ├── data/
-│   └── mock_leads.csv              # 100% 虚拟构造的脱敏演示线索数据集
+│   └── mock_leads.csv              # 100% 虚拟构造的脱敏演示数据集
 ├── .gitignore
 └── LICENSE
 ```
 
 ---
 
-## 5. 快速本地体验（无需安装任何第三方依赖）
-
-本项目演示核心基于 Python 3 标准库实现，克隆后即可直接启动脱敏 Demo 工作台：
+## 5. 一键本地体验（零第三方依赖，3 秒启动）
 
 ```bash
-# 1. 启动本地脱敏演示工作台（默认无需 API Key，自动启用规则+模拟结构化评分模式）
 python src/workbench_demo.py
 ```
 
-浏览器自动打开 `http://127.0.0.1:8788` 即可体验：
-- 精准排除同行噪音的 B2B 搜索指令构造；
-- 输入任意公开企业官网，实时演示 DOM 清洗、邮箱/社媒提取与双层漏斗结构化评分 JSON 输出；
-- 基于脱敏 Mock 数据集的 CRM 状态流转与多语种话术生成。
+浏览器自动打开 `http://127.0.0.1:8788`，即可现场演示全套 **多平台意图拆解 → 需求结构化提取 → BM25 RAG Top-3 知识召回 → 防幻觉引用草稿生成 → Mock CRM 审批入库** 闭环！
 
-> 如需测试真实大模型 JSON Schema 评分，仅需配置环境变量即可无缝切换：
-> ```bash
-> export LLM_API_KEY="your-deepseek-or-openai-key"
-> export LLM_BASE_URL="https://api.deepseek.com/v1"
-> export LLM_MODEL="deepseek-chat"
-> python src/workbench_demo.py
-> ```
-
----
-
-## 6. 后续架构演进规划（Roadmap）
-
-- [ ] **RAG 企业知识库接入**：将产品规格表、认证标准与历史案例向量化，消除开发信与询盘回复中的参数幻觉。
-- [ ] **Tool Calling / MCP 化改造**：将搜索、官网抓取、海关/社媒信号验证封装为标准 MCP Tools，由 Agent 自主规划调用链。
-- [ ] **Eval 评估闭环**：追踪不同目标市场与 Prompt 策略的真实邮件/消息回复率，驱动 Prompt 自动迭代优化。
+> 配置环境变量 `LLM_API_KEY`（兼容 DeepSeek / OpenAI 接口）即可无缝切换为真实大模型实时生成模式。
